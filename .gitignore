@@ -1,0 +1,4 @@
+.vscode/
+.direnv/
+.bw-session
+.pre-commit-config.yaml
