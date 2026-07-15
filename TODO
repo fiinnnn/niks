@@ -1,3 +1,3 @@
-- replace snowfall lib
-- improve justfile bitwarden unlock
+- move the rest of the server config over to the new setup
 - create workstation config
+- create install iso

@@ -4,6 +4,9 @@
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
 
+    flake-parts.url = "github:hercules-ci/flake-parts";
+    import-tree.url = "github:vic/import-tree";
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -19,10 +22,12 @@
 
     agenix = {
       url = "github:ryantm/agenix";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        home-manager.follows = "home-manager";
-      };
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    agenix-rekey = {
+      url = "github:oddlama/agenix-rekey";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
 
     impermanence = {
@@ -43,76 +48,84 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    snowfall-lib = {
-      url = "github:snowfallorg/lib";
+    git-hooks-nix = {
+      url = "github:cachix/git-hooks.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    pre-commit-hooks = {
-      url = "github:cachix/pre-commit-hooks.nix";
+    devshell = {
+      url = "github:numtide/devshell";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    stylix = {
-      url = "github:danth/stylix";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        home-manager.follows = "home-manager";
-      };
-    };
-
-    niks-secrets = {
-      url = "git+ssh://git@git.sr.ht/~fiinnnn/niks-secrets?shallow=1";
-      flake = false;
-    };
+    determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
   };
 
-  outputs = inputs: let
-    lib = inputs.snowfall-lib.mkLib {
-      inherit inputs;
-      src = ./.;
+  # outputs = inputs: let
+  #   lib = inputs.snowfall-lib.mkLib {
+  #     inherit inputs;
+  #     src = ./.;
+  #
+  #     snowfall = {
+  #       meta = {
+  #         name = "niks";
+  #         title = "Nix config";
+  #       };
+  #
+  #       namespace = "niks";
+  #     };
+  #   };
+  # in
+  #   lib.mkFlake {
+  #     formatter.x86_64-linux = inputs.nixpkgs.legacyPackages.x86_64-linux.alejandra;
+  #
+  #     alias.shells = {
+  #       default = "dev";
+  #     };
+  #
+  #     systems.modules.nixos = with inputs; [
+  #       agenix.nixosModules.default
+  #       disko.nixosModules.disko
+  #       home-manager.nixosModules.home-manager
+  #       impermanence.nixosModules.impermanence
+  #       stylix.nixosModules.stylix
+  #     ];
+  #
+  #     systems.hosts = {
+  #       red-fox.specialArgs = {
+  #         domainName = "fvos.de";
+  #       };
+  #
+  #       arctic-fox.specialArgs = {
+  #         domainName = "";
+  #       };
+  #     };
+  #
+  #     deploy = lib.mkDeploy {
+  #       inherit (inputs) self;
+  #       hosts = {
+  #         red-fox = {
+  #           hostname = "red-fox";
+  #         };
+  #       };
+  #     };
+  #   };
 
-      snowfall = {
-        meta = {
-          name = "niks";
-          title = "Nix config";
-        };
+  outputs = inputs:
+    inputs.flake-parts.lib.mkFlake {inherit inputs;} {
+      systems = ["x86_64-linux"];
 
-        namespace = "niks";
-      };
-    };
-  in
-    lib.mkFlake {
-      formatter.x86_64-linux = inputs.nixpkgs.legacyPackages.x86_64-linux.alejandra;
-
-      alias.shells = {
-        default = "dev";
-      };
-
-      systems.modules.nixos = with inputs; [
-        agenix.nixosModules.default
-        disko.nixosModules.disko
-        home-manager.nixosModules.home-manager
-        impermanence.nixosModules.impermanence
-        stylix.nixosModules.stylix
+      imports = with inputs; [
+        git-hooks-nix.flakeModule
+        (import-tree [./modules ./hosts])
       ];
 
-      systems.hosts = {
-        red-fox.specialArgs = {
-          domainName = "fvos.de";
-        };
+      perSystem = {pkgs, ...}: {
+        formatter = pkgs.alejandra;
 
-        arctic-fox.specialArgs = {
-          domainName = "";
-        };
-      };
-
-      deploy = lib.mkDeploy {
-        inherit (inputs) self;
-        hosts = {
-          red-fox = {
-            hostname = "red-fox";
-          };
+        pre-commit.settings.hooks = {
+          alejandra.enable = true;
+          deadnix.enable = true;
         };
       };
     };
